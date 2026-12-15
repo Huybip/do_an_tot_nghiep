@@ -56,6 +56,32 @@ Nếu không có nội dung thuộc một mục, ghi rõ `Không có`, không t�
 
 ## 1.3. CHANGELOG hiện tại
 
+### 2026-12-15 – Sửa màn hình trắng khi mở đăng ký học phần
+
+- Prompt: Sửa lỗi tài khoản student truy cập `#my-registration` nhưng chỉ hiển thị màn hình trắng.
+- File đã sửa:
+  - Client/src/Registration.tsx
+  - CLAUDE.md
+
+- Nội dung sửa:
+  - Client/src/Registration.tsx: Chuẩn hóa response của API đăng ký để các mảng có giá trị mặc định khi backend thiếu trường hoặc đang chạy phiên bản cũ; tránh lỗi render khi gọi `length`, `map`, `filter` trên `undefined`.
+  - Client/src/Registration.tsx: Thêm trạng thái loading rõ ràng trong lúc tải dữ liệu ban đầu.
+
+- Quyết định áp dụng:
+  - Không có.
+
+- Câu hỏi mở mới:
+  - Không có.
+
+- Đã chốt:
+  - Không có.
+
+- Không làm / để lại:
+  - Chưa kiểm thử E2E trực tiếp bằng trình duyệt; đã kiểm tra bằng TypeScript/Vite production build.
+
+- Kiểm chứng:
+  - `Client/npm.cmd run build` đạt.
+
 ### 2026-12-15 – Sửa hiển thị đợt đăng ký, múi giờ UTC và chẩn đoán lớp mở cho người học
 
 - Prompt: Sửa tình trạng sinh viên đã liên kết tài khoản nhưng vào Đăng ký học phần không thấy lớp học phần đang mở.

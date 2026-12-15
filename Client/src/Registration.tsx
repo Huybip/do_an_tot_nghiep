@@ -1,6 +1,6 @@
 import {
   Alert, Button, Card, Descriptions, Empty, Form, Input, InputNumber, Modal, Popconfirm, Progress, Select, Space,
-  Statistic, Switch, Table, Tabs, Tag,
+  Spin, Statistic, Switch, Table, Tabs, Tag,
 } from 'antd'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { codeOf, useLookup } from './Academic'
@@ -157,6 +157,24 @@ function periodStatus(p: Period) {
   return { label: 'Đang mở', color: 'green' }
 }
 
+function normalizeContext(raw: Partial<MyContext> | null | undefined): MyContext {
+  const period = raw?.period ?? null
+  const openPeriods = Array.isArray(raw?.openPeriods)
+    ? raw.openPeriods
+    : period ? [period] : []
+
+  return {
+    studentCode: raw?.studentCode ?? '',
+    fullName: raw?.fullName ?? '',
+    trainingTypeName: raw?.trainingTypeName ?? '',
+    period,
+    openPeriods,
+    currentCredits: raw?.currentCredits ?? 0,
+    availableSections: Array.isArray(raw?.availableSections) ? raw.availableSections : [],
+    registrations: Array.isArray(raw?.registrations) ? raw.registrations : [],
+  }
+}
+
 // ---- Student view: browse open sections, register, cancel, switch ----
 
 export function MyRegistration() {
@@ -176,7 +194,8 @@ export function MyRegistration() {
     setError(null)
     try {
       const q = periodId ? `?periodId=${periodId}` : ''
-      const data = await api<MyContext>(`/me/registration-context${q}`)
+      const response = await api<Partial<MyContext>>(`/me/registration-context${q}`)
+      const data = normalizeContext(response)
       setCtx(data)
       if (data.period && !periodId) setSelectedPeriodId(data.period.id)
     } catch (e) {
@@ -246,6 +265,15 @@ export function MyRegistration() {
         {holder}
         <Alert type="warning" showIcon message="Không thể mở đăng ký học phần" description={error} />
       </>
+    )
+  }
+
+  if (loading && !ctx) {
+    return (
+      <div className="flex min-h-48 items-center justify-center">
+        {holder}
+        <Spin tip="Đang tải thông tin đăng ký học phần..." />
+      </div>
     )
   }
 
