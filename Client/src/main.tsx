@@ -1,5 +1,5 @@
 import {
-  ApartmentOutlined, ArrowRightOutlined, BankOutlined, BellOutlined, BookOutlined, CalendarOutlined, CheckCircleOutlined,
+  AlertOutlined, ApartmentOutlined, ArrowRightOutlined, BankOutlined, BellOutlined, BookOutlined, CalendarOutlined, CheckCircleOutlined,
   ClockCircleOutlined, ClusterOutlined, DatabaseOutlined, FileTextOutlined, FormOutlined, HomeOutlined,
   LogoutOutlined, MenuOutlined, ProfileOutlined, ReadOutlined, RobotOutlined, SafetyCertificateOutlined, ScheduleOutlined,
   SearchOutlined, SettingOutlined, SolutionOutlined, TeamOutlined, UserAddOutlined, UserOutlined,
@@ -18,6 +18,7 @@ import Login from './Login'
 import { Lecturers, Students } from './People'
 import { Sections, TeachingPlans } from './Planning'
 import { MyRegistration, RegistrationManagement, SectionResults } from './Registration'
+import { StudentDashboard, StudentSectionPage } from './StudentDashboard'
 import { Periods, Timetables } from './Timetables'
 
 const NAVY = '#10265f'
@@ -27,6 +28,10 @@ const FONT = "'Be Vietnam Pro', system-ui, sans-serif"
 
 type Page = { key: string; label: string; icon: ReactNode; element: ReactNode; allowed?: () => boolean }
 type Group = { key: string; label: string; icon: ReactNode; pages: Page[] }
+
+const STAFF_PERMISSIONS = ['org.write', 'curriculum.write', 'people.read', 'people.write', 'facility.write', 'planning.write', 'registration.write', 'timetable.write', 'timetable.approve']
+
+const isStaffAccount = () => STAFF_PERMISSIONS.some(can)
 
 const catalog = (path: string, icon: ReactNode): Page => {
   const config = CATALOGS.find((c) => c.path === path)!
@@ -63,6 +68,14 @@ const GROUPS: Group[] = [
     { key: 'users', label: 'Tài khoản', icon: <UserOutlined />, element: <Accounts />, allowed: () => can('users.manage') },
     { key: 'roles', label: 'Vai trò', icon: <SafetyCertificateOutlined />, element: <Roles />, allowed: () => can('users.manage') },
   ] },
+]
+
+const STUDENT_GROUPS: Group[] = [
+  { key: 'student-learning', label: 'Học tập', icon: <ReadOutlined />, pages: [{ key: 'student-learning', label: 'Học tập', icon: <ReadOutlined />, element: <StudentSectionPage title="Học tập" icon={<ReadOutlined />} description="Theo dõi chương trình đào tạo, tiến độ học tập và các nội dung hỗ trợ học tập của bạn." /> }] },
+  { key: 'student-registration', label: 'Đăng ký học phần', icon: <CheckCircleOutlined />, pages: [{ key: 'my-registration', label: 'Đăng ký học phần', icon: <CheckCircleOutlined />, element: <MyRegistration /> }] },
+  { key: 'student-timetable', label: 'Thời khóa biểu', icon: <ScheduleOutlined />, pages: [{ key: 'student-timetable', label: 'Thời khóa biểu', icon: <ScheduleOutlined />, element: <StudentSectionPage title="Thời khóa biểu" icon={<ScheduleOutlined />} description="Xem thời khóa biểu tuần, phòng học và lịch học cá nhân sau khi dữ liệu lịch được công bố." /> }] },
+  { key: 'student-results', label: 'Kết quả học tập', icon: <FileTextOutlined />, pages: [{ key: 'student-results', label: 'Kết quả học tập', icon: <FileTextOutlined />, element: <StudentSectionPage title="Kết quả học tập" icon={<FileTextOutlined />} description="Tra cứu điểm học phần, điểm trung bình tích lũy và kết quả các học kỳ." /> }] },
+  { key: 'student-alerts', label: 'Cảnh báo học vụ', icon: <AlertOutlined />, pages: [{ key: 'student-alerts', label: 'Cảnh báo học vụ', icon: <AlertOutlined />, element: <StudentSectionPage title="Cảnh báo học vụ" icon={<AlertOutlined />} description="Theo dõi cảnh báo về tiến độ, tín chỉ, điều kiện học tập và các việc cần xử lý." /> }] },
 ]
 
 type CountResponse = { total: number }
@@ -230,35 +243,17 @@ function BarChartIcon() {
   return <span className="inline-flex items-end gap-0.5 text-blue-600" aria-hidden>{[10, 17, 13].map((height, index) => <i key={index} className="inline-block w-1 rounded-t-sm bg-current" style={{ height }} />)}</span>
 }
 
-function Home({ groups }: { groups: Group[] }) {
+function Home() {
   if (can('users.manage')) return <AdminDashboard />
-  if (['org.write', 'curriculum.write', 'people.read', 'people.write', 'facility.write', 'planning.write', 'timetable.write', 'timetable.approve'].some(can)) {
+  if (isStaffAccount()) {
     return <AcademicStaffDashboard />
   }
-  return (
-    <div>
-      <h2 className="mt-0 text-xl font-bold">Xin chào, {userName()}</h2>
-      <p className="text-gray-600">Chọn một mục để bắt đầu.</p>
-      {groups.map((g) => (
-        <section key={g.key} className="mt-6">
-          <h3 className="mb-3 text-base font-semibold">{g.label}</h3>
-          <div className="flex flex-wrap gap-3">
-            {g.pages.map((p) => (
-              <a key={p.key} href={`#${p.key}`}
-                className="flex min-w-48 items-center gap-3 rounded-lg border border-gray-200 px-4 py-3 text-inherit no-underline hover:border-[#10265f]">
-                <span className="text-lg text-[#10265f]">{p.icon}</span>{p.label}
-              </a>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
+  return <StudentDashboard />
 }
 
-function Sidebar({ groups, current, collapsed }: { groups: Group[]; current: string; collapsed: boolean }) {
+function Sidebar({ groups, current, collapsed, student }: { groups: Group[]; current: string; collapsed: boolean; student: boolean }) {
   const items = [
-    { key: 'home', icon: <HomeOutlined />, label: 'Trang chủ' },
+    { key: 'home', icon: <HomeOutlined />, label: student ? 'Tổng quan' : 'Trang chủ' },
     ...groups.map((g) => g.pages.length === 1
       ? { key: g.pages[0].key, icon: g.icon, label: g.label }
       : { key: `group-${g.key}`, icon: g.icon, label: g.label, children: g.pages.map((p) => ({ key: p.key, icon: p.icon, label: p.label })) }),
@@ -343,17 +338,21 @@ function App() {
     return () => removeEventListener('hashchange', onChange)
   }, [])
 
+  const student = signedIn === true && !can('users.manage') && !isStaffAccount()
+
   // Only the pages the signed-in user may open. The server still checks every call.
   const groups = useMemo(() => (signedIn
-    ? GROUPS.map((g) => ({ ...g, pages: g.pages.filter((p) => p.allowed?.() ?? true) })).filter((g) => g.pages.length > 0)
-    : []), [signedIn])
+    ? student
+      ? STUDENT_GROUPS
+      : GROUPS.map((g) => ({ ...g, pages: g.pages.filter((p) => p.allowed?.() ?? true) })).filter((g) => g.pages.length > 0)
+    : []), [signedIn, student])
 
   if (signedIn === undefined) return <Spin className="block pt-24" />
   if (!signedIn) return <Login onDone={() => setSignedIn(true)} />
 
   const page = groups.flatMap((g) => g.pages).find((p) => p.key === hash)
   const current = page?.key ?? 'home'
-  const sidebar = <Sidebar groups={groups} current={current} collapsed={!mobile && collapsed} />
+  const sidebar = <Sidebar groups={groups} current={current} collapsed={!mobile && collapsed} student={student} />
   const name = userName() || 'Người dùng'
   const isHome = current === 'home'
 
@@ -368,7 +367,7 @@ function App() {
           <Layout.Content className={`portal-content min-h-0 overflow-y-auto ${isHome ? 'p-4 md:p-5' : 'p-4 md:p-6'}`}>
             {!isHome && <h1 className="mb-4 mt-0 text-2xl font-bold tracking-tight text-[#10265f]">{page?.label ?? 'Trang chủ'}</h1>}
             <div className={isHome ? '' : 'rounded-xl border border-gray-200 bg-white p-4 md:p-6'}>
-              {page ? <div key={page.key}>{page.element}</div> : <Home groups={groups} />}
+              {page ? <div key={page.key}>{page.element}</div> : <Home />}
             </div>
           </Layout.Content>
         </Layout>

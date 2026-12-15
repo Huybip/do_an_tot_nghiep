@@ -56,6 +56,36 @@ Nếu không có nội dung thuộc một mục, ghi rõ `Không có`, không t�
 
 ## 1.3. CHANGELOG hiện tại
 
+### 2026-12-15 – Thiết kế dashboard và sidebar riêng cho tài khoản sinh viên
+
+- Prompt: Giữ nguyên header và thay giao diện bên dưới cho sinh viên theo mẫu dashboard gồm Tổng quan, Học tập, Đăng ký học phần, Thời khóa biểu, Kết quả học tập và Cảnh báo học vụ.
+- File đã sửa:
+  - Client/src/main.tsx
+  - Client/src/StudentDashboard.tsx
+  - CLAUDE.md
+
+- StudentDashboard đã chuẩn hóa chuỗi tiếng Việt về UTF-8 và hiển thị trạng thái đang tải trước khi xác định dữ liệu thật hay minh họa.
+
+- Nội dung sửa:
+  - Client/src/main.tsx: Nhận diện tài khoản không có quyền nhân viên/quản trị để dùng nhóm sidebar sinh viên; đổi nhãn trang chủ thành `Tổng quan` và thêm các mục điều hướng theo mẫu.
+  - Client/src/StudentDashboard.tsx: Thêm dashboard sinh viên với banner chào mừng, thẻ tín chỉ, GPA, lịch tuần, cảnh báo, kết quả gần đây, tiến độ, chức năng thường dùng và khối giới thiệu SAMS AI.
+  - Client/src/StudentDashboard.tsx: Kết nối số tín chỉ đã đăng ký từ `/me/registration-context`; các khu vực chưa có API được đánh dấu `Dữ liệu minh họa`.
+
+- Quyết định áp dụng:
+  - Không có.
+
+- Câu hỏi mở mới:
+  - Không có.
+
+- Đã chốt:
+  - Giữ nguyên header hiện có.
+
+- Không làm / để lại:
+  - Chưa thay thế dữ liệu minh họa về GPA, thời khóa biểu, kết quả, tiến độ và thông báo vì các API tương ứng chưa hoàn thiện.
+
+- Kiểm chứng:
+  - `Client/npm.cmd run build` đạt.
+
 ### 2026-12-15 – Sửa màn hình trắng khi mở đăng ký học phần
 
 - Prompt: Sửa lỗi tài khoản student truy cập `#my-registration` nhưng chỉ hiển thị màn hình trắng.
