@@ -1,0 +1,12 @@
+bin/
+obj/
+.vs/
+*.user
+.env
+node_modules/
+.venv/
+__pycache__/
+*.bak
+*.mdf
+*.ldf
+appsettings.Local.json

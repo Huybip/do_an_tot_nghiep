@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Server/" />
+  <Folder Name="/Server/src/">
+    <Project Path="Server/src/SAMS.AI.API/SAMS.AI.API.csproj" />
+    <Project Path="Server/src/SAMS.AI.Application/SAMS.AI.Application.csproj" />
+    <Project Path="Server/src/SAMS.AI.Domain/SAMS.AI.Domain.csproj" />
+    <Project Path="Server/src/SAMS.AI.Infrastructure/SAMS.AI.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/SAMS.AI.Application.Tests/SAMS.AI.Application.Tests.csproj" />
+  </Folder>
+</Solution>

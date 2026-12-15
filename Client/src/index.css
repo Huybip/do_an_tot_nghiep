@@ -1,0 +1,20 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+@keyframes fill { from { opacity: 0; transform: scaleY(0.5); } }
+.slot { transform-origin: top; animation: fill 0.5s both; animation-delay: calc(var(--i) * 90ms); }
+@media (prefers-reduced-motion: reduce) { .slot { animation: none; } }
+body { margin: 0; font-family: 'Be Vietnam Pro', system-ui, sans-serif; background: #f7f7f8; }
+.portal-app { background: #f5f7fb; }
+.portal-main-layout { background: #f5f7fb; }
+.portal-sidebar { background: #10265f !important; }
+.portal-header {
+  background-color: #10265f;
+  background-image: radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.06) 0 2px, transparent 3px), radial-gradient(circle at 70% 80%, rgba(255, 255, 255, 0.04) 0 18px, transparent 19px), linear-gradient(110deg, #0b1b46, #10265f);
+  background-size: 42px 42px, 150px 150px, auto;
+}
+.portal-content { scrollbar-gutter: stable; }
+.portal-brand-mark { width: 34px; height: 34px; border-radius: 50%; color: #087f78; background: #f5c35c; font-size: 19px; }
+.portal-crest { width: 39px; height: 39px; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 50%; color: #087f78; background: #f5c35c; font-size: 21px; }
+.portal-select .ant-select-selector { border: 0 !important; border-radius: 8px !important; }
+.portal-search.ant-input-affix-wrapper { display: inline-flex; min-height: 40px; align-items: center; overflow: hidden; border: 0; background: #fff; white-space: nowrap; }
+.portal-search .ant-input { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
