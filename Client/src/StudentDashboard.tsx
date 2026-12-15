@@ -1,7 +1,7 @@
 import {
-  AlertOutlined, ArrowRightOutlined, BellOutlined, BookOutlined, CalendarOutlined, CheckCircleFilled,
-  ClockCircleOutlined, ExclamationCircleFilled, FileTextOutlined, ReadOutlined, RobotOutlined,
-  ScheduleOutlined, TeamOutlined,
+  AlertOutlined, ArrowRightOutlined, BankOutlined, BellOutlined, BookOutlined, CalendarOutlined, CheckCircleFilled,
+  ClockCircleOutlined, CloudOutlined, ExclamationCircleFilled, FileTextOutlined, ReadOutlined, RobotOutlined, RocketOutlined,
+  ScheduleOutlined, StarFilled, TeamOutlined,
 } from '@ant-design/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, userName } from './api'
@@ -65,6 +65,29 @@ function MetricCard({ icon, color, label, value, suffix, progress, footer, foote
   )
 }
 
+function StudentWelcomeIllustration() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 hidden w-[43%] min-w-[280px] overflow-hidden sm:block">
+      <CloudOutlined className="absolute right-8 top-5 text-4xl text-white/80" />
+      <CloudOutlined className="absolute right-44 top-12 text-2xl text-white/70" />
+      <div className="absolute -right-20 -top-32 size-[390px] rounded-full bg-white/55 blur-2xl" />
+      <div className="absolute bottom-0 right-8 h-28 w-56 rounded-[2rem] border border-white/80 bg-white/45 shadow-[0_18px_45px_rgba(37,99,235,0.16)] backdrop-blur-sm">
+        <div className="absolute -left-5 -top-7 grid size-20 rotate-[-10deg] place-items-center rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 text-4xl text-white shadow-lg">
+          <ReadOutlined />
+        </div>
+        <BankOutlined className="absolute bottom-5 right-7 text-6xl text-blue-700/25" />
+        <RocketOutlined className="absolute bottom-7 right-20 rotate-[-18deg] text-3xl text-violet-500" />
+        <StarFilled className="absolute left-20 top-7 text-sm text-amber-400" />
+        <StarFilled className="absolute right-10 top-10 text-xs text-blue-400" />
+        <span className="absolute bottom-3 left-6 rounded-full bg-blue-600/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-blue-700">Học tập · Phát triển</span>
+      </div>
+      <div className="absolute bottom-5 right-80 hidden gap-2 xl:flex">
+        {[0, 1, 2].map((item) => <span key={item} className="size-2 rounded-full bg-blue-500/45" />)}
+      </div>
+    </div>
+  )
+}
+
 export function StudentDashboard() {
   const [context, setContext] = useState<RegistrationContext | null>()
 
@@ -81,14 +104,16 @@ export function StudentDashboard() {
 
   return (
     <div className="student-dashboard space-y-4">
-      <section className="student-welcome relative overflow-hidden rounded-2xl px-6 py-6 text-[#10265f] shadow-sm md:px-8">
+      <section className="student-welcome relative min-h-[150px] overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 via-sky-50 to-indigo-100 px-6 py-6 text-[#10265f] shadow-[0_8px_24px_rgba(37,99,235,0.1)] md:min-h-[170px] md:px-8">
         <div className="relative z-10 max-w-2xl">
           <p className="mb-1 text-sm font-semibold uppercase tracking-[0.16em] text-blue-700/75">Cổng sinh viên</p>
           <h1 className="m-0 text-2xl font-bold tracking-tight sm:text-3xl">Xin chào, {name}!</h1>
           <p className="mb-0 mt-2 text-sm font-medium text-[#183568] sm:text-base">Chúc bạn có một học kỳ học tập hiệu quả cùng SAMS AI!</p>
         </div>
-        <ReadOutlined className="absolute -bottom-3 left-8 text-7xl text-blue-700/15 sm:left-12 sm:text-8xl" />
-        <div className="absolute -right-12 -top-16 size-64 rounded-full bg-white/45 blur-2xl" />
+        <StudentWelcomeIllustration />
+        <div className="absolute bottom-4 left-8 flex gap-1.5 sm:left-12" aria-hidden="true">
+          {[0, 1, 2, 3].map((item) => <span key={item} className="size-1.5 rounded-full bg-blue-400/45" />)}
+        </div>
         <div className="absolute bottom-0 right-8 hidden rounded-full bg-white/75 px-3 py-1.5 text-[11px] font-semibold text-blue-700 sm:block">
           {loadingContext ? 'Đang tải dữ liệu đăng ký' : usingSample ? 'Dữ liệu minh họa cho giao diện' : 'Đã đồng bộ thông tin đăng ký'}
         </div>

@@ -56,6 +56,29 @@ Nếu không có nội dung thuộc một mục, ghi rõ `Không có`, không t�
 
 ## 1.3. CHANGELOG hiện tại
 
+### 2026-12-15 – Bổ sung minh họa cho banner dashboard sinh viên
+
+- Prompt: Làm phần banner Cổng sinh viên bớt trống và có hình minh họa trực quan hơn.
+- File đã sửa:
+  - Client/src/StudentDashboard.tsx
+  - CLAUDE.md
+
+- Nội dung sửa:
+  - Client/src/StudentDashboard.tsx: Thêm nền gradient, thẻ minh họa học tập, biểu tượng sách, tòa nhà, tên lửa, mây và các họa tiết trang trí responsive.
+  - Client/src/StudentDashboard.tsx: Giữ nội dung chào mừng, trạng thái đồng bộ và khả năng hiển thị tốt trên màn hình nhỏ.
+
+- Quyết định áp dụng:
+  - Không có.
+
+- Câu hỏi mở mới:
+  - Không có.
+
+- Đã chốt:
+  - Không có.
+
+- Không làm / để lại:
+  - Không sử dụng ảnh bên ngoài; minh họa được dựng bằng CSS và icon có sẵn trong dự án để không phát sinh package hoặc tài sản mới.
+
 ### 2026-12-15 – Thiết kế dashboard và sidebar riêng cho tài khoản sinh viên
 
 - Prompt: Giữ nguyên header và thay giao diện bên dưới cho sinh viên theo mẫu dashboard gồm Tổng quan, Học tập, Đăng ký học phần, Thời khóa biểu, Kết quả học tập và Cảnh báo học vụ.
