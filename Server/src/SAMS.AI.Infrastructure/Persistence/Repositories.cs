@@ -216,6 +216,20 @@ public class StudentRepository(AppDbContext db) : IStudentRepository
     public Task<Student?> FindAsync(int id, CancellationToken ct) => db.Set<Student>().FirstOrDefaultAsync(x => x.Id == id, ct);
     public Task<bool> CodeExistsAsync(string code, int? exceptId, CancellationToken ct) =>
         db.Set<Student>().AnyAsync(x => x.StudentCode == code && x.Id != exceptId, ct);
+    public Task<bool> UserExistsAsync(int userId, CancellationToken ct) => db.Users.AnyAsync(x => x.Id == userId, ct);
+    public Task<bool> UserIdExistsAsync(int userId, int? exceptId, CancellationToken ct) =>
+        db.Set<Student>().AnyAsync(x => x.UserId == userId && x.Id != exceptId, ct);
+    public Task<List<LinkableUserDto>> SearchLinkableUsersAsync(string? search, int? includeUserId, CancellationToken ct)
+    {
+        var linked = db.Set<Student>().Where(x => x.UserId != null && x.UserId != includeUserId).Select(x => x.UserId!.Value);
+        var query = db.Users.AsNoTracking().Where(x => (x.IsActive || x.Id == includeUserId) && !linked.Contains(x.Id));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(x => x.UserName.Contains(term));
+        }
+        return query.OrderBy(x => x.UserName).Take(50).Select(x => new LinkableUserDto(x.Id, x.UserName)).ToListAsync(ct);
+    }
     public void Add(Student student) => db.Set<Student>().Add(student);
     public void Remove(Student student) => db.Set<Student>().Remove(student);
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
@@ -462,21 +476,49 @@ public class RegistrationRepository(AppDbContext db) : IRegistrationRepository
     public Task<RegistrationStudent?> FindStudentByUserIdAsync(int userId, CancellationToken ct) =>
         (from s in db.Set<Student>().AsNoTracking()
          join c in db.Set<Curriculum>().AsNoTracking() on s.CurriculumId equals c.Id
+         join tt in db.Set<TrainingType>().AsNoTracking() on c.TrainingTypeId equals tt.Id
          where s.UserId == userId
-         select new RegistrationStudent(s.Id, s.CurriculumId, c.TrainingTypeId, s.Status)).FirstOrDefaultAsync(ct);
+         select new RegistrationStudent(s.Id, s.CurriculumId, c.TrainingTypeId, s.Status, s.StudentCode, s.FullName, tt.Name))
+        .FirstOrDefaultAsync(ct);
 
     public Task<RegistrationPeriod?> FindOpenPeriodAsync(int trainingTypeId, DateTime at, CancellationToken ct) =>
         db.RegistrationPeriods.AsNoTracking().Where(x => x.TrainingTypeId == trainingTypeId && x.OpenAt <= at && at < x.CloseAt)
             .OrderByDescending(x => x.OpenAt).FirstOrDefaultAsync(ct);
+
+    public async Task<List<OpenPeriodOptionDto>> FindOpenPeriodsAsync(int trainingTypeId, DateTime at, CancellationToken ct)
+    {
+        var rows = await (from p in db.RegistrationPeriods.AsNoTracking()
+                          join s in db.Set<Semester>().AsNoTracking() on p.SemesterId equals s.Id
+                          where p.TrainingTypeId == trainingTypeId && p.OpenAt <= at && at < p.CloseAt
+                          orderby p.OpenAt descending
+                          select new
+                          {
+                              p.Id, p.SemesterId, s.Code, s.Name, s.AcademicYear,
+                              p.OpenAt, p.CloseAt, p.MinCredits, p.MaxCredits,
+                          }).ToListAsync(ct);
+        return rows.Select(x => new OpenPeriodOptionDto(x.Id, x.SemesterId, x.Code, x.Name, x.AcademicYear,
+            DateTime.SpecifyKind(x.OpenAt, DateTimeKind.Utc), DateTime.SpecifyKind(x.CloseAt, DateTimeKind.Utc),
+            x.MinCredits, x.MaxCredits)).ToList();
+    }
+
+    public Task<Dictionary<int, int>> CountOpenSectionsBySemesterAsync(IReadOnlyCollection<int> semesterIds, CancellationToken ct) =>
+        db.Set<CourseSection>().AsNoTracking()
+            .Where(x => semesterIds.Contains(x.SemesterId) && x.Status == SectionStatus.Open)
+            .GroupBy(x => x.SemesterId)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
 
     public Task<List<RegistrationSectionData>> GetOpenSectionsAsync(int periodId, int curriculumId, CancellationToken ct) =>
         (from p in db.RegistrationPeriods.AsNoTracking()
          join s in db.Set<CourseSection>().AsNoTracking() on p.SemesterId equals s.SemesterId
          join c in db.Set<Course>().AsNoTracking() on s.CourseId equals c.Id
          join cc in db.Set<CurriculumCourse>().AsNoTracking() on s.CourseId equals cc.CourseId
+         join l in db.Set<Lecturer>().AsNoTracking() on s.LecturerId equals (int?)l.Id into ls
+         from l in ls.DefaultIfEmpty()
          where p.Id == periodId && cc.CurriculumId == curriculumId && s.Status == SectionStatus.Open
          orderby c.Code, s.Code
-         select new RegistrationSectionData(s.Id, s.Code, c.Id, c.Code, c.Name, c.Credits, s.MaxStudents, s.RegisteredCount)).ToListAsync(ct);
+         select new RegistrationSectionData(s.Id, s.Code, c.Id, c.Code, c.Name, c.Credits, s.MaxStudents, s.RegisteredCount,
+             l != null ? l.FullName : null)).ToListAsync(ct);
 
     public Task<List<RegistrationPrerequisite>> GetPrerequisitesAsync(IReadOnlyCollection<int> courseIds, CancellationToken ct) =>
         db.Set<CoursePrerequisite>().AsNoTracking().Where(x => courseIds.Contains(x.CourseId))
@@ -493,10 +535,12 @@ public class RegistrationRepository(AppDbContext db) : IRegistrationRepository
         (from registration in db.CourseRegistrations.AsNoTracking()
          join section in db.Set<CourseSection>().AsNoTracking() on registration.CourseSectionId equals section.Id
          join course in db.Set<Course>().AsNoTracking() on section.CourseId equals course.Id
+         join l in db.Set<Lecturer>().AsNoTracking() on section.LecturerId equals (int?)l.Id into ls
+         from l in ls.DefaultIfEmpty()
          where registration.StudentId == studentId && registration.RegistrationPeriodId == periodId && registration.Status == RegistrationStatus.Active
          orderby course.Code, section.Code
          select new RegisteredCourseData(registration.Id, section.Id, course.Id, section.Code, course.Code, course.Name,
-             course.Credits, registration.Status, registration.RegisteredAt)).ToListAsync(ct);
+             course.Credits, registration.Status, registration.RegisteredAt, l != null ? l.FullName : null)).ToListAsync(ct);
 
     public Task<List<RegistrationSchedule>> GetPublishedSchedulesAsync(int semesterId, CancellationToken ct) =>
         (from timetable in db.Set<Timetable>().AsNoTracking()
@@ -516,6 +560,96 @@ public class RegistrationRepository(AppDbContext db) : IRegistrationRepository
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.RegisteredCount, x => x.RegisteredCount - 1), ct) == 1;
 
     public void AddRegistration(CourseRegistration registration) => db.CourseRegistrations.Add(registration);
+
+    public async Task<(List<StaffRegistrationDto> Items, int Total)> SearchStaffRegistrationsAsync(int? semesterId, int? periodId,
+        int? sectionId, RegistrationStatus? status, string? search, int page, int pageSize, CancellationToken ct)
+    {
+        var query = from r in db.CourseRegistrations.AsNoTracking()
+                    join p in db.RegistrationPeriods.AsNoTracking() on r.RegistrationPeriodId equals p.Id
+                    join st in db.Set<Student>().AsNoTracking() on r.StudentId equals st.Id
+                    join sec in db.Set<CourseSection>().AsNoTracking() on r.CourseSectionId equals sec.Id
+                    join c in db.Set<Course>().AsNoTracking() on sec.CourseId equals c.Id
+                    join res in db.CourseResults.AsNoTracking() on r.Id equals res.CourseRegistrationId into rs
+                    from res in rs.DefaultIfEmpty()
+                    select new
+                    {
+                        r.Id, r.StudentId, st.StudentCode, StudentName = st.FullName, r.CourseSectionId,
+                        SectionCode = sec.Code, CourseId = c.Id, CourseCode = c.Code, CourseName = c.Name, c.Credits,
+                        r.RegistrationPeriodId, p.SemesterId, r.Status, r.RegisteredAt,
+                        TotalScore = res != null ? res.TotalScore : null,
+                        IsPassed = res != null && res.IsPassed,
+                        ResultPublishedAt = res != null ? res.PublishedAt : null,
+                    };
+
+        if (semesterId is not null) query = query.Where(x => x.SemesterId == semesterId);
+        if (periodId is not null) query = query.Where(x => x.RegistrationPeriodId == periodId);
+        if (sectionId is not null) query = query.Where(x => x.CourseSectionId == sectionId);
+        if (status is not null) query = query.Where(x => x.Status == status);
+        if (!string.IsNullOrEmpty(search))
+            query = query.Where(x => x.StudentCode.Contains(search) || x.StudentName.Contains(search)
+                || x.SectionCode.Contains(search) || x.CourseCode.Contains(search) || x.CourseName.Contains(search));
+
+        var total = await query.CountAsync(ct);
+        var items = await query.OrderByDescending(x => x.RegisteredAt).ThenByDescending(x => x.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(x => new StaffRegistrationDto(x.Id, x.StudentId, x.StudentCode, x.StudentName, x.CourseSectionId,
+                x.SectionCode, x.CourseId, x.CourseCode, x.CourseName, x.Credits, x.RegistrationPeriodId,
+                x.SemesterId, x.Status, DateTime.SpecifyKind(x.RegisteredAt, DateTimeKind.Utc), x.TotalScore, x.IsPassed,
+                x.ResultPublishedAt == null ? null : DateTime.SpecifyKind(x.ResultPublishedAt.Value, DateTimeKind.Utc)))
+            .ToListAsync(ct);
+        return (items, total);
+    }
+
+    public async Task<RegistrationStatisticsDto> GetPeriodStatisticsAsync(RegistrationPeriod period, CancellationToken ct)
+    {
+        var periodRows = await (from r in db.CourseRegistrations.AsNoTracking()
+                                join sec in db.Set<CourseSection>().AsNoTracking() on r.CourseSectionId equals sec.Id
+                                join c in db.Set<Course>().AsNoTracking() on sec.CourseId equals c.Id
+                                where r.RegistrationPeriodId == period.Id
+                                select new { r.StudentId, r.Status, c.Credits }).ToListAsync(ct);
+
+        var activeRows = periodRows.Where(x => x.Status == RegistrationStatus.Active).ToList();
+        var cancelledCount = periodRows.Count - activeRows.Count;
+        var byStudent = activeRows.GroupBy(x => x.StudentId).Select(g => g.Sum(x => x.Credits)).ToList();
+        var belowMin = period.MinCredits is decimal min ? byStudent.Count(c => c < min) : 0;
+
+        var sections = await (from sec in db.Set<CourseSection>().AsNoTracking()
+                              join c in db.Set<Course>().AsNoTracking() on sec.CourseId equals c.Id
+                              where sec.SemesterId == period.SemesterId && sec.Status != SectionStatus.Cancelled
+                              orderby c.Code, sec.Code
+                              select new SectionRegistrationStatDto(sec.Id, sec.Code, c.Code, c.Name, c.Credits,
+                                  sec.RegisteredCount, sec.MaxStudents, sec.Status)).ToListAsync(ct);
+
+        var fullCount = sections.Count(x => x.RegisteredCount >= x.MaxStudents);
+        var periodDto = new RegistrationPeriodDto(period.Id, period.SemesterId, period.TrainingTypeId!.Value,
+            DateTime.SpecifyKind(period.OpenAt, DateTimeKind.Utc), DateTime.SpecifyKind(period.CloseAt, DateTimeKind.Utc),
+            period.MinCredits, period.MaxCredits, sections.Count(x => x.Status == SectionStatus.Open));
+
+        return new(periodDto, activeRows.Count, cancelledCount, byStudent.Count, belowMin, fullCount, sections);
+    }
+
+    public Task<bool> SectionExistsAsync(int sectionId, CancellationToken ct) =>
+        db.Set<CourseSection>().AnyAsync(x => x.Id == sectionId, ct);
+
+    public Task<List<SectionResultDto>> GetSectionResultsAsync(int sectionId, CancellationToken ct) =>
+        (from r in db.CourseRegistrations.AsNoTracking()
+         join st in db.Set<Student>().AsNoTracking() on r.StudentId equals st.Id
+         join res in db.CourseResults.AsNoTracking() on r.Id equals res.CourseRegistrationId into rs
+         from res in rs.DefaultIfEmpty()
+         where r.CourseSectionId == sectionId && r.Status == RegistrationStatus.Active
+         orderby st.StudentCode
+         select new SectionResultDto(r.Id, st.Id, st.StudentCode, st.FullName,
+             res != null ? res.TotalScore : null, res != null && res.IsPassed,
+             res != null && res.PublishedAt != null ? DateTime.SpecifyKind(res.PublishedAt.Value, DateTimeKind.Utc) : null))
+        .ToListAsync(ct);
+
+    public Task<List<CourseRegistration>> GetActiveSectionRegistrationsAsync(int sectionId, CancellationToken ct) =>
+        db.CourseRegistrations.Where(x => x.CourseSectionId == sectionId && x.Status == RegistrationStatus.Active).ToListAsync(ct);
+
+    public Task<List<CourseResult>> GetCourseResultsByRegistrationIdsAsync(IReadOnlyCollection<int> registrationIds, CancellationToken ct) =>
+        db.CourseResults.Where(x => registrationIds.Contains(x.CourseRegistrationId)).ToListAsync(ct);
+
+    public void AddCourseResult(CourseResult result) => db.CourseResults.Add(result);
 
     public async Task ExecuteInTransactionAsync(Func<Task> action, CancellationToken ct)
     {

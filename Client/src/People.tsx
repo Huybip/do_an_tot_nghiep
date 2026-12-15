@@ -7,8 +7,9 @@ import { api, can } from './api'
 type Option = { label: string; value: number }
 type Student = {
   id: number; studentCode: string; fullName: string; dateOfBirth: string; email: string | null; phone: string | null
-  curriculumId: number; classId: number | null; deliveryModeId: number; status: number
+  curriculumId: number; classId: number | null; deliveryModeId: number; status: number; userId: number | null
 }
+type LinkableUser = { id: number; userName: string }
 type Lecturer = { id: number; lecturerCode: string; fullName: string; email: string | null; phone: string | null; departmentId: number; isActive: boolean; courseIds: number[] }
 type CurriculumRow = { id: number; majorId: number; cohortId: number; version: number; status: number }
 
@@ -26,9 +27,20 @@ export function Students() {
   const [classes] = useLookup('classes', run)
   const [modes] = useLookup('delivery-modes', run)
   const [curricula, setCurricula] = useState<CurriculumRow[]>([])
+  const [linkableUsers, setLinkableUsers] = useState<Option[]>([])
   const [editing, setEditing] = useState<Student | 'new' | null>(null)
   const [form] = Form.useForm()
   const writable = can('people.write')
+
+  const loadLinkableUsers = useCallback((searchText: string, includeUserId?: number | null) => {
+    if (!writable) return
+    const q = new URLSearchParams()
+    if (searchText.trim()) q.set('search', searchText.trim())
+    if (includeUserId) q.set('includeUserId', String(includeUserId))
+    void api<LinkableUser[]>(`/students/linkable-users?${q}`)
+      .then((list) => setLinkableUsers(list.map((u) => ({ value: u.id, label: u.userName }))))
+      .catch(() => {})
+  }, [writable])
 
   const load = useCallback(() => run(async () => {
     const q = new URLSearchParams({ page: String(page), pageSize: '10', search })
@@ -43,9 +55,14 @@ export function Students() {
   })), [curricula, majors, cohorts])
   const options = curriculumOptions(false)
 
-  const open = (s: Student | 'new') => { form.resetFields(); form.setFieldsValue(s === 'new' ? { status: 1 } : s); setEditing(s) }
+  const open = (s: Student | 'new') => {
+    form.resetFields()
+    form.setFieldsValue(s === 'new' ? { status: 1 } : s)
+    setEditing(s)
+    loadLinkableUsers('', s === 'new' ? null : s.userId)
+  }
   const save = (v: Student) => run(async () => {
-    const body = { ...v, email: v.email?.trim() || null, phone: v.phone?.trim() || null, classId: v.classId ?? null }
+    const body = { ...v, email: v.email?.trim() || null, phone: v.phone?.trim() || null, classId: v.classId ?? null, userId: v.userId ?? null }
     if (editing === 'new') await api('/students', 'POST', body)
     else await api(`/students/${(editing as Student).id}`, 'PUT', body)
     setEditing(null)
@@ -70,6 +87,7 @@ export function Students() {
           { title: 'Chương trình', render: (_, s) => lookupLabel(options, s.curriculumId) },
           { title: 'Lớp', render: (_, s) => String(lookupLabel(classes, s.classId)).split(' – ')[0] },
           { title: 'Phương thức', render: (_, s) => String(lookupLabel(modes, s.deliveryModeId)).split(' – ')[0] },
+          { title: 'Tài khoản', render: (_, s) => s.userId ? <Tag color="blue">Đã liên kết</Tag> : <Tag>Chưa liên kết</Tag> },
           { title: 'Trạng thái', render: (_, s) => <Tag color={s.status === 1 ? 'green' : 'default'}>{STATUS[s.status - 1].label}</Tag> },
           ...(writable ? [{ title: '', width: 130, render: (_: unknown, s: Student) => (
             <>
@@ -96,6 +114,16 @@ export function Students() {
           </Form.Item>
           <Form.Item name="classId" label="Lớp hành chính"><Select allowClear showSearch optionFilterProp="label" options={classes} /></Form.Item>
           <Form.Item name="deliveryModeId" label="Phương thức đào tạo" rules={[{ required: true, message: 'Chọn phương thức' }]}><Select options={modes} /></Form.Item>
+          <Form.Item name="userId" label="Tài khoản đăng nhập (cổng người học)">
+            <Select
+              allowClear
+              showSearch
+              filterOption={false}
+              placeholder="Chọn tài khoản chưa liên kết"
+              onSearch={(t) => loadLinkableUsers(t, editing === 'new' ? null : editing?.userId)}
+              options={linkableUsers}
+            />
+          </Form.Item>
           <Form.Item name="status" label="Trạng thái học tập" rules={[{ required: true }]}><Select options={STATUS} /></Form.Item>
         </Form>
       </Modal>

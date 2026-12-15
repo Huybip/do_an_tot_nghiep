@@ -28,9 +28,29 @@ public class StudentServiceTests
         Assert.Equal(422, error.Status);
     }
 
+    [Fact]
+    public async Task Rejects_duplicate_linked_user_account()
+    {
+        var repo = new FakeStudents { UserIdTaken = true };
+        var service = new StudentService(repo, new AcademicServiceTests.FakeCurricula(CurriculumStatus.Approved),
+            new FakeRepository<Major>(id => new Major { Id = id }),
+            new FakeRepository<AdministrativeClass>(id => new AdministrativeClass { Id = id, MajorId = 1, CohortId = 1 }),
+            new FakeRepository<DeliveryMode>(id => new DeliveryMode { Id = id }));
+        var req = Request with { ClassId = null, UserId = 42 };
+
+        var error = await Assert.ThrowsAsync<AppException>(() => service.SaveAsync(null, req, default));
+
+        Assert.Equal(409, error.Status);
+        Assert.Equal("userId", error.Field);
+    }
+
     private class FakeStudents : IStudentRepository
     {
+        public bool UserIdTaken { get; init; }
         public Task<bool> CodeExistsAsync(string code, int? exceptId, CancellationToken ct) => Task.FromResult(false);
+        public Task<bool> UserExistsAsync(int userId, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> UserIdExistsAsync(int userId, int? exceptId, CancellationToken ct) => Task.FromResult(UserIdTaken);
+        public Task<List<LinkableUserDto>> SearchLinkableUsersAsync(string? search, int? includeUserId, CancellationToken ct) => Task.FromResult(new List<LinkableUserDto>());
         public Task<(List<Student> Items, int Total)> SearchAsync(string? s, StudentStatus? st, int? c, int p, int size, CancellationToken ct) => throw new NotSupportedException();
         public Task<Student?> FindAsync(int id, CancellationToken ct) => throw new NotSupportedException();
         public void Add(Student student) => throw new NotSupportedException();

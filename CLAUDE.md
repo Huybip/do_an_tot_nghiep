@@ -56,6 +56,49 @@ Nếu không có nội dung thuộc một mục, ghi rõ `Không có`, không t�
 
 ## 1.3. CHANGELOG hiện tại
 
+### 2026-12-15 – Giao diện đăng ký học phần, đổi lớp, thống kê và nhập kết quả học phần
+
+- Prompt: Xây dựng giao diện đăng ký học phần cho người học (xem lớp mở, đăng ký, hủy, đổi lớp) và cho nhân viên (đợt đăng ký, danh sách, thống kê, nhập kết quả học phần).
+- File đã sửa:
+  - Server/src/SAMS.AI.Application/Modules/People/PeopleServices.cs
+  - Server/src/SAMS.AI.Application/Modules/Registration/RegistrationService.cs
+  - Server/src/SAMS.AI.Infrastructure/Persistence/Repositories.cs
+  - Server/src/SAMS.AI.Infrastructure/Persistence/Seed.cs
+  - Server/src/SAMS.AI.API/Controllers/PeopleControllers.cs
+  - Server/src/SAMS.AI.API/Controllers/RegistrationControllers.cs
+  - Tests/SAMS.AI.Application.Tests/StudentServiceTests.cs
+  - Tests/SAMS.AI.Application.Tests/RegistrationServiceTests.cs
+  - Client/src/Registration.tsx
+  - Client/src/People.tsx
+  - Client/src/main.tsx
+  - docs/OPEN_QUESTIONS.md
+  - docs/api/API_SPECIFICATION.md
+  - docs/DS_CHUC_NANG.md
+  - CLAUDE.md
+
+- Nội dung sửa:
+  - Liên kết tài khoản người học: Thêm `UserId` vào `StudentRequest`/`StudentDto`, endpoint `GET /api/v1/students/linkable-users`, seed vai trò `Student` (không kèm quyền quản trị), và ô chọn tài khoản trong màn hình Người học.
+  - Người học đăng ký: Thêm `GET /api/v1/me/registration-context` (kèm tên giảng viên, lịch học đã công bố và tiến độ tín chỉ) và `POST /api/v1/course-registrations/{id}/switch` (đổi lớp nguyên tử trong transaction); bổ sung màn hình `MyRegistration` cho phép xem lớp mở, đăng ký, hủy và đổi lớp.
+  - Nhân viên quản lý đăng ký & kết quả: Thêm `GET /api/v1/course-registrations` (lọc/tìm/phân trang), `GET /api/v1/registration-periods/{id}/statistics`, và bộ endpoint `GET/PUT/POST publish` cho `/api/v1/course-sections/{id}/results`; bổ sung màn hình `RegistrationManagement` (3 tab: Đợt đăng ký, Danh sách đăng ký, Thống kê) và `SectionResults` (nhập và công bố kết quả học phần).
+  - Bổ sung kiểm chứng unit test cho liên kết `UserId`, đổi lớp (`SwitchAsync`), và khóa sửa/công bố kết quả học phần.
+
+- Quyết định áp dụng:
+  - DEC-016 (RBAC), DEC-030 (cấu hình mặc định 14–25 tín chỉ, tiên quyết theo kết quả đạt).
+
+- Câu hỏi mở mới:
+  - OPEN-025: Ngưỡng điểm đạt học phần cho `CourseResults` và tách quyền nhập/công bố điểm.
+
+- Đã chốt:
+  - Không có.
+
+- Không làm / để lại:
+  - Chưa làm bảng điểm thành phần (`GradeComponents`, `Grades`) và chưa kiểm thử E2E trên trình duyệt ở môi trường soạn mã.
+
+- Kiểm chứng:
+  - `dotnet build SAMS_AI.slnx` đạt.
+  - `dotnet test SAMS_AI.slnx` đạt.
+  - `Client`: `npm run build` đạt.
+
 ### 2026-12-15 – Triển khai lát cắt đầu tiên SAMS-09 và ghi chú dữ liệu dashboard
 
 - Prompt: Dùng cấu hình mặc định cho đăng ký học phần hệ chính quy và làm rõ các khối dashboard đang dùng dữ liệu minh họa.

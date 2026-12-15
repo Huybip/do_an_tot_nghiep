@@ -34,16 +34,22 @@ public record StudentRequest(
     [Range(1, int.MaxValue)] int CurriculumId,
     int? ClassId,
     [Range(1, int.MaxValue)] int DeliveryModeId,
-    [EnumDataType(typeof(StudentStatus))] StudentStatus Status);
+    [EnumDataType(typeof(StudentStatus))] StudentStatus Status,
+    int? UserId = null);
 
 public record StudentDto(int Id, string StudentCode, string FullName, DateOnly DateOfBirth, string? Email, string? Phone,
-    int CurriculumId, int? ClassId, int DeliveryModeId, StudentStatus Status);
+    int CurriculumId, int? ClassId, int DeliveryModeId, StudentStatus Status, int? UserId);
+
+public record LinkableUserDto(int Id, string UserName);
 
 public interface IStudentRepository
 {
     Task<(List<Student> Items, int Total)> SearchAsync(string? search, StudentStatus? status, int? classId, int page, int pageSize, CancellationToken ct);
     Task<Student?> FindAsync(int id, CancellationToken ct);
     Task<bool> CodeExistsAsync(string code, int? exceptId, CancellationToken ct);
+    Task<bool> UserExistsAsync(int userId, CancellationToken ct);
+    Task<bool> UserIdExistsAsync(int userId, int? exceptId, CancellationToken ct);
+    Task<List<LinkableUserDto>> SearchLinkableUsersAsync(string? search, int? includeUserId, CancellationToken ct);
     void Add(Student student);
     void Remove(Student student);
     Task SaveAsync(CancellationToken ct);
@@ -74,6 +80,11 @@ public class StudentService(IStudentRepository students, ICurriculumRepository c
         var curriculum = await curricula.FindAsync(r.CurriculumId, ct) ?? throw new AppException(422, "Không tìm thấy chương trình đào tạo.", "curriculumId");
         if (curriculum.Status != CurriculumStatus.Approved) throw new AppException(422, "Chương trình đào tạo chưa được duyệt.", "curriculumId");
         if (await modes.FindAsync(r.DeliveryModeId, ct) is null) throw new AppException(422, "Không tìm thấy phương thức đào tạo.", "deliveryModeId");
+        if (r.UserId is int userId)
+        {
+            if (!await students.UserExistsAsync(userId, ct)) throw new AppException(422, "Không tìm thấy tài khoản.", "userId");
+            if (await students.UserIdExistsAsync(userId, id, ct)) throw new AppException(409, "Tài khoản đã được liên kết với người học khác.", "userId");
+        }
 
         if (r.ClassId is int classId)
         {
@@ -93,10 +104,14 @@ public class StudentService(IStudentRepository students, ICurriculumRepository c
         student.ClassId = r.ClassId;
         student.DeliveryModeId = r.DeliveryModeId;
         student.Status = r.Status;
+        student.UserId = r.UserId;
         if (id is null) students.Add(student);
         await students.SaveAsync(ct);
         return Map(student);
     }
+
+    public Task<List<LinkableUserDto>> SearchLinkableUsersAsync(string? search, int? includeUserId, CancellationToken ct) =>
+        students.SearchLinkableUsersAsync(search, includeUserId, ct);
 
     public async Task DeleteAsync(int id, CancellationToken ct)
     {
@@ -106,7 +121,7 @@ public class StudentService(IStudentRepository students, ICurriculumRepository c
     }
 
     private static StudentDto Map(Student s) => new(s.Id, s.StudentCode, s.FullName, s.DateOfBirth, s.Email, s.Phone,
-        s.CurriculumId, s.ClassId, s.DeliveryModeId, s.Status);
+        s.CurriculumId, s.ClassId, s.DeliveryModeId, s.Status, s.UserId);
 }
 
 // ---- lecturers ----

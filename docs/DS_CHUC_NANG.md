@@ -182,5 +182,8 @@ Cập nhật 2026-12-15. Trạng thái: **In Progress** nghĩa là đã có mã 
 | SAMS-09.02 | Tra cứu lớp được phép đăng ký | In Progress |
 | SAMS-09.03 | Đăng ký, hủy, điều chỉnh | In Progress |
 | SAMS-09.04 | Kiểm tra điều kiện, sĩ số, trùng lịch | In Progress |
+| SAMS-09.05 | Danh sách và thống kê đăng ký | In Progress |
+| SAMS-11.01 | Điểm thành phần, tổng kết | In Progress (mới có nhập điểm tổng kết `CourseResults`, chưa có điểm thành phần) |
+| SAMS-11.02 | Duyệt và công bố điểm | In Progress (tạm dùng quyền `registration.write`) |
 
 Các chức năng còn lại: Not Started.

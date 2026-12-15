@@ -48,6 +48,11 @@ public static class Seed
     // Admin always keeps them; other roles get a permission only when it is first created, so later edits in the UI stick.
     private static async Task EnsurePermissionsAsync(AppDbContext db)
     {
+        if (!await db.Roles.AnyAsync(x => x.Code == "Student"))
+        {
+            db.Roles.Add(new Role { Code = "Student", Name = "Người học" });
+            await db.SaveChangesAsync();
+        }
         foreach (var (code, name, roles) in Required)
         {
             var permission = await db.Permissions.FirstOrDefaultAsync(x => x.Code == code);

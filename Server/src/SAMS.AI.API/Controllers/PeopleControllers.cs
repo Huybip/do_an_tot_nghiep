@@ -16,6 +16,10 @@ public class StudentsController(StudentService service) : ControllerBase
     public async Task<ApiResponse> Search(CancellationToken ct, string? search = null, StudentStatus? status = null, int? classId = null,
         int page = 1, int pageSize = 20) => ApiResponse.Ok(await service.SearchAsync(search, status, classId, page, pageSize, ct));
 
+    [HttpGet("linkable-users"), Authorize(Permissions.PeopleWrite)]
+    public async Task<ApiResponse> LinkableUsers(CancellationToken ct, string? search = null, int? includeUserId = null) =>
+        ApiResponse.Ok(await service.SearchLinkableUsersAsync(search, includeUserId, ct));
+
     [HttpPost, Authorize(Permissions.PeopleWrite)]
     public async Task<ApiResponse> Create(StudentRequest request, CancellationToken ct) => ApiResponse.Ok(await service.SaveAsync(null, request, ct));
 

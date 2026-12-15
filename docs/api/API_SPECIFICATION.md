@@ -24,10 +24,11 @@ CRUD chuẩn gồm `GET /x`, `GET /x/{id}`, `POST /x`, `PUT /x/{id}`, `DELETE /x
 | Phòng học | CRUD `/room-types` (loại phòng); `GET`, `POST /rooms`, `PUT`, `DELETE /rooms/{id}` (kèm thiết bị) | Đọc: đã đăng nhập; ghi: `facility.write` (room-types: `org.write`) |
 | Lớp học phần | `GET`, `POST /course-sections`; `PUT`, `DELETE /course-sections/{id}`; `POST /course-sections/{id}/status` | Đọc: đã đăng nhập; ghi: `planning.write` |
 | Kế hoạch | CRUD `/teaching-plans` | Đọc: đã đăng nhập; ghi: `planning.write` |
-| Con người | `GET`, `POST /students`; `PUT`, `DELETE /students/{id}`; tương tự `/lecturers` | Đọc: `people.read`; ghi: `people.write` |
+| Con người | `GET`, `POST /students`; `PUT`, `DELETE /students/{id}`; `GET /students/linkable-users`; tương tự `/lecturers` | Đọc: `people.read`; ghi/liên kết: `people.write` |
 | Con người | CRUD `/classes` (lớp hành chính) | Đọc: đã đăng nhập; ghi: `org.write` |
-| Đăng ký | CRUD `/registration-periods` | `registration.write` |
-| Đăng ký | `GET /me/available-sections`, `GET /me/registrations`, `POST /course-registrations`, `DELETE /course-registrations/{id}` | ACT-05 |
+| Đăng ký | CRUD `/registration-periods`; `GET /registration-periods/{id}/statistics`; `GET /course-registrations` | `registration.write` |
+| Đăng ký | `GET /me/registration-context`, `GET /me/available-sections`, `GET /me/registrations`, `POST /course-registrations`, `POST /course-registrations/{id}/switch`, `DELETE /course-registrations/{id}` | ACT-05 |
+| Kết quả | `GET`, `PUT /course-sections/{id}/results`; `POST /course-sections/{id}/results/publish` | `registration.write` (tạm thời) |
 | Thời khóa biểu | `GET`, `PUT /periods` (khung giờ) | Đọc: đã đăng nhập; ghi: `timetable.write` |
 | Thời khóa biểu | `GET`, `POST /timetables`; `GET`, `DELETE /timetables/{id}`; `POST`, `PUT`, `DELETE /timetables/{id}/entries`; `GET /timetables/{id}/history` | Bản đã công bố: mọi người; bản nháp, đã duyệt: `timetable.write` hoặc `timetable.approve` |
 | Thời khóa biểu | `POST /timetables/{id}/approve`, `/reopen`, `/publish` | `timetable.approve` |

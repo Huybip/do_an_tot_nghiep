@@ -17,6 +17,7 @@ import './index.css'
 import Login from './Login'
 import { Lecturers, Students } from './People'
 import { Sections, TeachingPlans } from './Planning'
+import { MyRegistration, RegistrationManagement, SectionResults } from './Registration'
 import { Periods, Timetables } from './Timetables'
 
 const NAVY = '#10265f'
@@ -47,6 +48,11 @@ const GROUPS: Group[] = [
   { key: 'timetable', label: 'Thời khóa biểu', icon: <ScheduleOutlined />, pages: [
     { key: 'timetables', label: 'Thời khóa biểu', icon: <ScheduleOutlined />, element: <Timetables /> },
     { key: 'periods', label: 'Khung giờ học', icon: <ClockCircleOutlined />, element: <Periods /> },
+  ] },
+  { key: 'registration', label: 'Đăng ký học phần', icon: <FormOutlined />, pages: [
+    { key: 'my-registration', label: 'Đăng ký học phần', icon: <CheckCircleOutlined />, element: <MyRegistration />, allowed: () => !can('users.manage') && !can('registration.write') },
+    { key: 'registration-management', label: 'Đợt & Danh sách đăng ký', icon: <FormOutlined />, element: <RegistrationManagement />, allowed: () => can('registration.write') },
+    { key: 'section-results', label: 'Kết quả học phần', icon: <FileTextOutlined />, element: <SectionResults />, allowed: () => can('registration.write') },
   ] },
   { key: 'facilities', label: 'Phòng học', icon: <BankOutlined />, pages: [{ key: 'rooms', label: 'Phòng học', icon: <BankOutlined />, element: <Rooms /> }] },
   { key: 'people', label: 'Con người', icon: <TeamOutlined />, pages: [

@@ -194,3 +194,11 @@ Trạng thái: `Pending Decision` → `Confirmed` (ghi thêm DEC-ID) hoặc `Def
 - Đề xuất: A tạm thời; lượt triển khai này lưu và hiển thị mức tối thiểu nhưng chưa có bước xác nhận/đóng đợt.
 - Cần xác nhận: Nhà trường muốn kiểm tra 14 tín chỉ ở bước xác nhận nào và xử lý người học dưới mức tối thiểu ra sao?
 - Trạng thái: Pending Decision
+
+## OPEN-025 – Ngưỡng đạt học phần cho `CourseResults`
+
+- Bối cảnh: Bảng `grade.CourseResults` lưu `TotalScore` (0–10) và `IsPassed` (đạt/không đạt) dùng để xét điều kiện tiên quyết, nhưng quy chế chính thức về điểm đạt theo từng hệ đào tạo chưa được cung cấp.
+- Phương án và ảnh hưởng: A. Gợi ý tạm `TotalScore >= 4.0` trên giao diện và cho phép nhân viên bật/tắt `IsPassed` trước khi công bố: linh hoạt theo nhiều hệ nhưng phụ thuộc thao tác kiểm tra của nhân viên. B. Cố định ngưỡng tự động theo quy chế từng hệ đào tạo: chặt chẽ hơn nhưng cần cấu hình theo hệ.
+- Đề xuất: A trong giai đoạn kiểm thử hiện tại; khi có quy chế chính thức sẽ chốt công thức tính `IsPassed` và điểm thành phần (`GradeComponents`, `Grades`).
+- Cần xác nhận: Ngưỡng điểm đạt tối thiểu theo từng hệ đào tạo là bao nhiêu và có tách quyền nhập điểm với quyền công bố kết quả hay không?
+- Trạng thái: Pending Decision
