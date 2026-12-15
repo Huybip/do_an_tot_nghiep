@@ -17,6 +17,19 @@ type Period = {
   closeAt: string
   minCredits: number | null
   maxCredits: number | null
+  openSectionCount?: number
+}
+
+type OpenPeriodOption = {
+  id: number
+  semesterId: number
+  semesterCode: string
+  semesterName: string
+  academicYear: string
+  openAt: string
+  closeAt: string
+  minCredits: number | null
+  maxCredits: number | null
 }
 
 type SectionDetail = {
@@ -53,7 +66,8 @@ type MyContext = {
   studentCode: string
   fullName: string
   trainingTypeName: string
-  period: Period | null
+  period: OpenPeriodOption | null
+  openPeriods: OpenPeriodOption[]
   currentCredits: number
   availableSections: SectionDetail[]
   registrations: MyRegistrationItem[]
@@ -148,6 +162,7 @@ function periodStatus(p: Period) {
 export function MyRegistration() {
   const { run, holder, toast } = useRun()
   const [ctx, setCtx] = useState<MyContext | null>(null)
+  const [selectedPeriodId, setSelectedPeriodId] = useState<number>()
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<number | null>(null)
@@ -156,11 +171,14 @@ export function MyRegistration() {
   const [switching, setSwitching] = useState<MyRegistrationItem | null>(null)
   const [targetSectionId, setTargetSectionId] = useState<number>()
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (periodId?: number) => {
     setLoading(true)
     setError(null)
     try {
-      setCtx(await api<MyContext>('/me/registration-context'))
+      const q = periodId ? `?periodId=${periodId}` : ''
+      const data = await api<MyContext>(`/me/registration-context${q}`)
+      setCtx(data)
+      if (data.period && !periodId) setSelectedPeriodId(data.period.id)
     } catch (e) {
       setCtx(null)
       setError((e as Error).message)
@@ -169,7 +187,7 @@ export function MyRegistration() {
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load(selectedPeriodId) }, [load, selectedPeriodId])
 
   const filteredSections = useMemo(() => {
     if (!ctx) return []
@@ -189,9 +207,9 @@ export function MyRegistration() {
   const register = (sectionId: number) => run(async () => {
     setBusyId(sectionId)
     try {
-      await api('/course-registrations', 'POST', { courseSectionId: sectionId })
+      await api('/course-registrations', 'POST', { courseSectionId: sectionId, periodId: ctx?.period?.id ?? null })
       toast.success('Đăng ký học phần thành công.')
-      await load()
+      await load(selectedPeriodId)
     } finally {
       setBusyId(null)
     }
@@ -202,7 +220,7 @@ export function MyRegistration() {
     try {
       await api(`/course-registrations/${registrationId}`, 'DELETE')
       toast.success('Đã hủy đăng ký học phần.')
-      await load()
+      await load(selectedPeriodId)
     } finally {
       setBusyId(null)
     }
@@ -216,7 +234,7 @@ export function MyRegistration() {
       toast.success('Đã đổi lớp học phần.')
       setSwitching(null)
       setTargetSectionId(undefined)
-      await load()
+      await load(selectedPeriodId)
     } finally {
       setBusyId(null)
     }
@@ -243,16 +261,30 @@ export function MyRegistration() {
       {ctx && (
         <Card size="small" className="border-slate-200 bg-slate-50">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-            <Descriptions size="small" column={{ xs: 1, sm: 2, md: 3 }} className="flex-1">
+            <Descriptions size="small" column={{ xs: 1, sm: 2 }} className="flex-1">
               <Descriptions.Item label="Người học">{ctx.studentCode} – {ctx.fullName}</Descriptions.Item>
               <Descriptions.Item label="Loại hình">{ctx.trainingTypeName || '—'}</Descriptions.Item>
+              <Descriptions.Item label="Đợt / Học kỳ">
+                {ctx.openPeriods.length > 1 ? (
+                  <Select
+                    size="small"
+                    className="w-64"
+                    value={period?.id}
+                    onChange={(id) => setSelectedPeriodId(id)}
+                    options={ctx.openPeriods.map((p) => ({
+                      value: p.id,
+                      label: `${p.semesterCode} – ${p.semesterName} (${p.academicYear})`,
+                    }))}
+                  />
+                ) : period ? `${period.semesterCode} – ${period.semesterName} (${period.academicYear})` : 'Chưa có đợt đang mở'}
+              </Descriptions.Item>
               <Descriptions.Item label="Thời hạn đợt">
-                {period ? `${formatDateTime(period.openAt)} – ${formatDateTime(period.closeAt)}` : 'Chưa có đợt đang mở'}
+                {period ? `${formatDateTime(period.openAt)} – ${formatDateTime(period.closeAt)}` : '—'}
               </Descriptions.Item>
             </Descriptions>
             {period && (
-              <div className="min-w-60 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#10265f]">
+              <div className="min-w-64 shrink-0 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
+                <div className="flex items-center justify-between gap-4 text-xs font-semibold text-[#10265f]">
                   <span>Tín chỉ đã đăng ký</span>
                   <span>{currentCredits} / {maxCredits} TC (tối thiểu {minCredits})</span>
                 </div>
@@ -324,6 +356,15 @@ export function MyRegistration() {
                 </span>
               </Space>
             </div>
+            {!loading && ctx && ctx.availableSections.length === 0 && (
+              <Alert
+                type="warning"
+                showIcon
+                className="mb-3"
+                message={`Học kỳ ${period.semesterCode} – ${period.semesterName} chưa có lớp học phần nào hiển thị cho bạn.`}
+                description="Để lớp học phần xuất hiện ở đây, nhân viên đào tạo cần mở lớp thuộc đúng học kỳ này, chuyển trạng thái lớp sang 'Đang mở đăng ký', và học phần đó phải nằm trong chương trình đào tạo của bạn."
+              />
+            )}
             <Table<SectionDetail>
               rowKey="id"
               loading={loading}
@@ -525,6 +566,12 @@ export function RegistrationManagement() {
                     { title: 'Mở lúc', dataIndex: 'openAt', render: (v: string) => formatDateTime(v) },
                     { title: 'Đóng lúc', dataIndex: 'closeAt', render: (v: string) => formatDateTime(v) },
                     { title: 'Tín chỉ (Min–Max)', render: (_, p) => `${p.minCredits ?? '—'} – ${p.maxCredits ?? '—'}` },
+                    {
+                      title: 'Lớp mở ĐK',
+                      render: (_, p) => (p.openSectionCount ?? 0) > 0
+                        ? <Tag color="blue">{p.openSectionCount} lớp</Tag>
+                        : <Tag color="orange">0 lớp mở ĐK</Tag>,
+                    },
                     {
                       title: 'Trạng thái',
                       render: (_, p) => {

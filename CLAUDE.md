@@ -56,6 +56,38 @@ Nếu không có nội dung thuộc một mục, ghi rõ `Không có`, không t�
 
 ## 1.3. CHANGELOG hiện tại
 
+### 2026-12-15 – Sửa hiển thị đợt đăng ký, múi giờ UTC và chẩn đoán lớp mở cho người học
+
+- Prompt: Sửa tình trạng sinh viên đã liên kết tài khoản nhưng vào Đăng ký học phần không thấy lớp học phần đang mở.
+- File đã sửa:
+  - Server/src/SAMS.AI.Application/Modules/Registration/RegistrationService.cs
+  - Server/src/SAMS.AI.Infrastructure/Persistence/Repositories.cs
+  - Server/src/SAMS.AI.API/Controllers/RegistrationControllers.cs
+  - Tests/SAMS.AI.Application.Tests/RegistrationServiceTests.cs
+  - Client/src/Registration.tsx
+  - CLAUDE.md
+
+- Nội dung sửa:
+  - Backend: Chuẩn hóa `DateTimeKind.Utc` khi trả `OpenAt`, `CloseAt`, `RegisteredAt`, `PublishedAt` để tránh lệch 7 giờ trên trình duyệt; bổ sung danh sách các đợt đang mở (`OpenPeriods`) kèm tên học kỳ, hỗ trợ chọn `periodId`, và đếm số lớp đang mở đăng ký của từng học kỳ trên `RegistrationPeriodDto`.
+  - Frontend: Hiển thị tên học kỳ và bộ chọn đợt trên màn hình người học, sửa lỗi thiếu khoảng trắng ở thẻ tín chỉ, thêm cảnh báo hướng dẫn rõ khi học kỳ của đợt chưa có lớp ở trạng thái `Đang mở đăng ký` thuộc CTĐT, và thêm cột `Lớp mở ĐK` ở bảng Đợt đăng ký.
+
+- Quyết định áp dụng:
+  - Không có thay đổi quyết định mới.
+
+- Câu hỏi mở mới:
+  - Không có.
+
+- Đã chốt:
+  - Không có.
+
+- Không làm / để lại:
+  - Không tự sửa dữ liệu học kỳ/lớp học phần hiện có trong DB của người dùng; `SAMS.AI.API` đang chạy (PID `4680`) nên người dùng cần khởi động lại API để nhận bản build mới.
+
+- Kiểm chứng:
+  - `dotnet test Tests/SAMS.AI.Application.Tests` đạt: 26/26 pass.
+  - `dotnet build Server/src/SAMS.AI.Infrastructure` đạt (0 warnings, 0 errors).
+  - `Client`: `npm run build` đạt.
+
 ### 2026-12-15 – Giao diện đăng ký học phần, đổi lớp, thống kê và nhập kết quả học phần
 
 - Prompt: Xây dựng giao diện đăng ký học phần cho người học (xem lớp mở, đăng ký, hủy, đổi lớp) và cho nhân viên (đợt đăng ký, danh sách, thống kê, nhập kết quả học phần).
